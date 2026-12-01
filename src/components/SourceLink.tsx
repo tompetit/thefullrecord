@@ -19,7 +19,8 @@ export function SourceLink({
       className={`inline-flex items-center font-semibold text-accent no-underline border-b-[1.5px] border-accent pb-px hover:border-b-2 ${className}`}
     >
       {children}
-      {" ↗"}
+      {" "}
+      <span aria-hidden="true">↗</span>
     </a>
   );
 }

@@ -24,9 +24,10 @@ export function SaidVsDid({
 }) {
   const [labelFilter, setLabelFilter] = useState<LabelFilter>("all");
   const [topicFilter, setTopicFilter] = useState<string>("all");
-  const [expanded, setExpanded] = useState<Set<string>>(
-    () => new Set([pairs.find((p) => p.label === "in_tension")?.id ?? ""])
-  );
+  const [expanded, setExpanded] = useState<Set<string>>(() => {
+    const first = pairs.find((p) => p.label === "in_tension");
+    return new Set(first ? [first.id] : []);
+  });
 
   const counts = useMemo(() => {
     const c: Record<LabelFilter, number> = {
@@ -39,16 +40,28 @@ export function SaidVsDid({
     return c;
   }, [pairs]);
 
+  // Only categories that have items; with a single category the chips would filter nothing.
+  const chipOptions: Array<{ value: LabelFilter; label: string }> = [
+    { value: "all", label: `All ${counts.all}` },
+    ...([
+      ["consistent", "Consistent"],
+      ["in_tension", "In tension"],
+      ["not_directly_related", "Not directly related"],
+    ] as const).filter(([k]) => counts[k] > 0).map(([k, l]) => ({ value: k, label: `${l} ${counts[k]}` })),
+  ];
+
   const topics = useMemo(
     () => ["all", ...Array.from(new Set(pairs.map((p) => p.topic)))],
     [pairs]
   );
 
-  const visible = pairs.filter(
+  const [showAll, setShowAll] = useState(false);
+  const matching = pairs.filter(
     (p) =>
       (labelFilter === "all" || p.label === labelFilter) &&
       (topicFilter === "all" || p.topic === topicFilter)
   );
+  const visible = showAll ? matching : matching.slice(0, 10);
 
   function toggle(id: string) {
     setExpanded((prev) => {
@@ -62,19 +75,11 @@ export function SaidVsDid({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <FilterChips
+        {chipOptions.length > 2 && <FilterChips
           value={labelFilter}
           onChange={setLabelFilter}
-          options={[
-            { value: "all", label: `All ${counts.all}` },
-            { value: "consistent", label: `Consistent ${counts.consistent}` },
-            { value: "in_tension", label: `In tension ${counts.in_tension}` },
-            {
-              value: "not_directly_related",
-              label: `Not directly related ${counts.not_directly_related}`,
-            },
-          ]}
-        />
+          options={chipOptions}
+        />}
         <label className="flex min-h-11 items-center gap-1.5 font-sans text-xs text-ink-60">
           Topic:
           <select
@@ -107,10 +112,20 @@ export function SaidVsDid({
       </div>
 
       <p className="font-sans text-xs text-ink-60">
-        Showing {visible.length} of {total} pairs ·{" "}
-        <button type="button" className="cursor-pointer underline">
-          See all
-        </button>
+        Showing {visible.length} of {total} pairs
+        {matching.length > visible.length && (
+          <>
+            {" · "}
+            <button
+              type="button"
+              onClick={() => setShowAll(true)}
+              aria-label={`See all ${matching.length} said-vs-did pairs`}
+              className="min-h-11 cursor-pointer underline"
+            >
+              See all
+            </button>
+          </>
+        )}
       </p>
     </div>
   );

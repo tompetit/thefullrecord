@@ -41,7 +41,7 @@
 
   /* Money: olive cash, ochre spent */
   --color-cash: #5a6b22;
-  --color-spent: #a8741a;
+  --color-spent: #8a5d12;
 
   /* Graphite header band */
   --color-band: #1c2326;
@@ -50,14 +50,14 @@
   --color-band-rule: #3a4448;
 
   /* Neutrals */
-  --color-sand: #a8741a;
+  --color-sand: #8a5d12;
   --color-neutral-chip: #eef0ec;
   --color-neutral-chip-border: #d5dad6;
   /* named to avoid colliding with the `border-dashed` style utility */
   --color-dash-border: #b4bdb8;
   --color-hatch-dark: #dde2de;
-  --color-hatch-label: #8a9396;
-  --color-not-voting: #8a9396;
+  --color-hatch-label: #5f696c;
+  --color-not-voting: #5f696c;
 
   /* Type */
   --font-serif: var(--font-newsreader), Georgia, serif;

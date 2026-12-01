@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "@/components/Link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 export interface SearchRace {
   id: string;
@@ -29,14 +29,25 @@ const norm = (s: string) =>
   s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9 ]/g, " ");
 
 /** Client-side search over every race and candidate in the guide. */
-export function GuideSearch({ races, initialQuery = "" }: { races: SearchRace[]; initialQuery?: string }) {
+export function GuideSearch({ initialQuery = "" }: { initialQuery?: string }) {
+  const [races, setRaces] = useState<SearchRace[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [wanted, setWanted] = useState(Boolean(initialQuery));
   const [q, setQ] = useState(initialQuery);
   const [office, setOffice] = useState("");
   const [nycOnly, setNycOnly] = useState(false);
 
+  // The index (~400 KB) loads on first focus or keystroke, not with the page.
+  useEffect(() => {
+    if (!wanted || races) return;
+    fetch("/api/guide/search-index")
+      .then((res) => (res.ok ? res.json() : Promise.reject()))
+      .then(setRaces, () => setFailed(true));
+  }, [wanted, races]);
+
   const haystacks = useMemo(
     () =>
-      races.map((r) => ({
+      (races ?? []).map((r) => ({
         r,
         text: norm(
           [r.t, r.a, r.st, r.stName, r.id.replace(/-/g, " "), ...r.c.map((c) => `${c.n} ${c.p.join(" ")} ${c.r ?? ""}`)].join(" ")
@@ -58,6 +69,7 @@ export function GuideSearch({ races, initialQuery = "" }: { races: SearchRace[];
 
   const tokens = norm(q).split(/\s+/).filter(Boolean);
   const searching = Boolean(tokens.length || office || nycOnly);
+  const loading = wanted && !races && !failed;
   const shown = searching ? results.slice(0, 60) : [];
 
   return (
@@ -70,7 +82,11 @@ export function GuideSearch({ races, initialQuery = "" }: { races: SearchRace[];
         <input
           type="search"
           value={q}
-          onChange={(e) => setQ(e.target.value)}
+          onChange={(e) => {
+            setWanted(true);
+            setQ(e.target.value);
+          }}
+          onFocus={() => setWanted(true)}
           placeholder="Search a name, district, state, or neighborhood — e.g. “Lander”, “NY 10”, “Astoria”"
           className="w-full bg-transparent font-sans text-[15px] text-ink outline-none placeholder:text-ink-35"
           aria-label="Search races and candidates"
@@ -94,7 +110,12 @@ export function GuideSearch({ races, initialQuery = "" }: { races: SearchRace[];
         </label>
       </div>
 
-      {searching && <p className="mt-4 font-sans text-[12px] text-ink-45">
+      {searching && (loading || failed) && (
+        <p className="mt-4 font-sans text-[12px] text-ink-45" role="status">
+          {failed ? "Search couldn’t load. Reload the page to try again." : "Loading…"}
+        </p>
+      )}
+      {searching && races && <p className="mt-4 font-sans text-[12px] text-ink-45">
         {results.length} {results.length === 1 ? "race" : "races"}
         {results.length > shown.length ? ` · showing first ${shown.length}` : ""}
       </p>}

@@ -1,6 +1,6 @@
 import Link from "@/components/Link";
 import { RaceResultLine } from "@/components/guide/Results";
-import { getRace } from "@/server/guide/load";
+import { getRaceResult, raceForElection, standingOf } from "@/server/guide/results";
 import type { SeatElection, SeatNotOnBallot } from "@/server/types";
 import { SourceLink } from "./SourceLink";
 
@@ -31,14 +31,20 @@ export function ElectionCard({
     );
   }
 
+  const race = raceForElection(election);
+  const hasResult = !!race && !!getRaceResult(race.id);
+  const winner = race && standingOf(race, "")?.winner;
+  // An incumbent who is not on the slate is leaving once a winner is called.
+  const leaving = winner && !election.candidates.some((c) => c.incumbent);
   return (
     <section className="mt-4 border border-card bg-paper-raised p-4">
       <h2 className="font-sans text-[11px] font-bold tracking-[0.06em] text-ink-45">
-        ON THE BALLOT · {election.dateLabel.toUpperCase()}
+        {hasResult ? "2026 ELECTION RESULT" : "WAS ON THE BALLOT"} · {election.dateLabel.toUpperCase()}
         {election.seats && election.seats > 1 ? ` · ${election.seats} SEATS` : ""}
       </h2>
 
-      {getRace(election.districtKey) && <RaceResultLine race={getRace(election.districtKey)!} />}
+      {race && <RaceResultLine race={race} />}
+      {leaving && <p className="mt-1 font-sans text-[12.5px] text-ink-80">Leaving office · successor: {winner.name}</p>}
 
       {election.candidates.length === 0 ? (
         <p className="mt-1.5 font-sans text-[12.5px] text-ink-60">
@@ -49,7 +55,9 @@ export function ElectionCard({
         </p>
       ) : (
         <ul className="mt-2 flex flex-col gap-1.5">
-          {election.candidates.map((c) => (
+          {election.candidates.map((c) => {
+            const st = race && standingOf(race, c.name);
+            return (
             <li
               key={c.name}
               className="flex flex-wrap items-center gap-1.5 font-sans text-[13px] text-ink-80"
@@ -70,13 +78,19 @@ export function ElectionCard({
                   INCUMBENT
                 </span>
               )}
+              {st && (
+                <span className="font-sans text-[10.5px] font-bold tracking-[0.04em] text-ink">
+                  {st.kind === "won" ? "✓ WON" : st.kind === "lost" ? "✗ LOST" : "– NOT YET CALLED"}
+                </span>
+              )}
               {c.note && (
                 <span className="basis-full font-sans text-[11px] leading-snug text-ink-45">
                   {c.note}
                 </span>
               )}
             </li>
-          ))}
+            );
+          })}
         </ul>
       )}
 
@@ -111,9 +125,9 @@ export function ElectionCard({
         </div>
       )}
 
-      {getRace(election.districtKey) && (
+      {race && (
         <Link
-          href={`/guide/race/${election.districtKey}`}
+          href={`/guide/race/${race.id}`}
           className="mt-3 block rounded-[2px] bg-ink px-3 py-2 text-center font-sans text-[12.5px] font-bold text-paper hover:opacity-90"
         >
           Results and the candidates&rsquo; records →

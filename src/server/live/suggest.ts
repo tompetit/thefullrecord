@@ -35,6 +35,8 @@ export interface AddressSuggestion {
   /** Secondary line shown under the address (borough / city). */
   detail: string;
   source: "nyc" | "nys" | "osm" | "census";
+  /** Street-level only (no house number typed): picking it fills the field but doesn't submit. */
+  street?: true;
 }
 
 /** A normalized candidate from any provider, before ranking. */
@@ -349,8 +351,9 @@ function dedupeKey(c: Candidate): string {
   return [c.house.toLowerCase().replace(/\s+/g, ""), tokenize(c.street).join(" "), tokenize(c.city).join(" ")].join("|");
 }
 
-export function toSuggestion(c: Candidate): AddressSuggestion {
+export function toSuggestion(c: Candidate, streetOnly = false): AddressSuggestion {
   const tail = `${c.city}, ${c.state}${c.zip ? ` ${c.zip}` : ""}`;
+  if (streetOnly) return { address: `${c.street}, ${tail}`, detail: c.detail?.replace(/^\d+\s+/, "") ?? tail, source: c.source, street: true };
   return { address: `${c.house} ${c.street}, ${tail}`, detail: c.detail ?? tail, source: c.source };
 }
 
@@ -371,10 +374,13 @@ export function rankCandidates(q: ParsedQuery, candidates: Candidate[], limit = 
   const seen = new Set<string>();
   const out: AddressSuggestion[] = [];
   for (const { c } of scored) {
-    const keys = [dedupeKey(c), ...(c.pointKey ? [c.pointKey] : [])];
+    // No number typed: the hits are arbitrary houses on a street, so collapse to one entry per street.
+    const keys = q.house
+      ? [dedupeKey(c), ...(c.pointKey ? [c.pointKey] : [])]
+      : [`street|${tokenize(c.street).join(" ")}|${tokenize(c.city).join(" ")}|${c.zip ?? ""}`];
     if (keys.some((k) => seen.has(k))) continue;
     keys.forEach((k) => seen.add(k));
-    out.push(toSuggestion(c));
+    out.push(toSuggestion(c, !q.house));
     if (out.length === limit) break;
   }
   return out;

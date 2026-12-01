@@ -1,5 +1,5 @@
 import Link from "@/components/Link";
-import { resultHeadline, updatedLabel } from "@/components/guide/Results";
+import { resultHeadline, staleNote, updatedLabel } from "@/components/guide/Results";
 import { ALL_STATES, stateName } from "@/components/guide/RaceView";
 import { OFFICE_LABEL, SectionLabel } from "@/components/guide/ui";
 import { getAllRaces } from "@/server/guide/load";
@@ -51,7 +51,7 @@ export default function ResultsPage() {
         </nav>
         <h1 className="mt-2 font-serif text-[32px] font-semibold tracking-[-0.015em] text-ink lg:text-[44px]">2026 election results</h1>
         <p className="mt-2 max-w-3xl font-sans text-[14px] leading-[1.6] text-ink-60">
-          As of {updatedLabel()}. Unofficial until states certify, and counts can still change. <Link href="/guide/methodology#results" className="underline">Where these come from</Link>
+          As of {updatedLabel()}. Unofficial until states certify, and counts can still change.{staleNote()} <Link href="/guide/methodology#results" className="underline">Where these come from</Link>
         </p>
 
         <section className="mt-8">

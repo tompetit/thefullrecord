@@ -10,6 +10,8 @@
  * would refresh on a schedule and persist alongside the vote snapshot.
  */
 
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { parseCsv } from "../../lib/csv";
 import type { Party } from "../types";
 
@@ -225,6 +227,11 @@ export function getAssemblyRoster(): Promise<Map<string, RosterEntry>> {
   return cached("nyassembly", async () => {
     const html = await fetchText("https://nyassembly.gov/mem/");
     const roster = new Map<string, RosterEntry>();
+    // The listing omits party; parties.json (same source as the profile page) has it.
+    let parties: Record<string, string> = {};
+    try {
+      parties = JSON.parse(readFileSync(join(process.cwd(), "src/server/parties.json"), "utf8")).parties["assembly-ny"] ?? {};
+    } catch {}
     // Block shape: mem-name"><a … href="/mem/Slug"> NAME <span>District 52</span>
     const re =
       /mem-name"><a[^>]*href="(\/mem\/[^"]+)">\s*([^<]+?)\s*<span>District (\d+)<\/span>/g;
@@ -232,7 +239,7 @@ export function getAssemblyRoster(): Promise<Map<string, RosterEntry>> {
       const [, path, name, district] = m;
       roster.set(district, {
         name: name.trim(),
-        party: null, // the listing page does not show party; filled by OpenLegislation ingest
+        party: normalizeParty(parties[district]),
         district,
         url: `https://nyassembly.gov${path}`,
       });

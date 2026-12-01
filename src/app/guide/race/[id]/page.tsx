@@ -15,12 +15,11 @@ export async function generateMetadata({
   const race = getRace((await params).id);
   if (!race) return { title: "Race not found — The Full Record" };
   const names = race.candidates.map((c) => c.name).join(", ");
-  return {
-    title: `${race.title} — 2026 voter guide · The Full Record`,
-    description: names
-      ? `${names}: sourced records, votes, and positions for the Nov 3, 2026 election.`
-      : race.area,
-  };
+  const title = `${race.title} — 2026 voter guide · The Full Record`;
+  const description = names
+    ? `${names}: sourced records, votes, and positions for the Nov 3, 2026 election.`
+    : race.area;
+  return { title, description, alternates: { canonical: `/guide/race/${race.id}` }, openGraph: { title, description } };
 }
 
 export default async function RacePage({ params }: { params: Promise<{ id: string }> }) {

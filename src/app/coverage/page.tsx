@@ -1,7 +1,7 @@
 import Link from "@/components/Link";
 import { getSnapshots } from "@/server/live/snapshot";
 import { CONTENTION_EXPLANATION } from "@/lib/divisive";
-import { REPO_URL } from "@/lib/site";
+import { CORRECTIONS_EMAIL, REPO_URL } from "@/lib/site";
 import { stateSlateStats } from "@/server/live/elections";
 
 export const metadata = { title: "Data coverage & limitations — The Full Record", description: "See exactly which roll-call records The Full Record includes, their dates, sources, and the gaps in our coverage." };
@@ -67,11 +67,11 @@ export default function CoveragePage() {
         {snapshots.map((s) => {
           const dates = s.rollCalls.map((r) => r.date).sort();
           return <section key={s.chamber} className="border border-card bg-paper-raised p-6">
-            <h2 className="font-serif text-2xl font-semibold text-ink">{s.chamber}</h2>
+            <h3 className="font-serif text-2xl font-semibold text-ink">{s.chamber}</h3>
             <p className="mt-3 text-sm"><strong className="font-mono text-2xl text-accent">{s.rollCalls.length}</strong> votes included</p>
             <dl className="mt-4 space-y-2 text-sm"><div className="flex flex-wrap justify-between gap-2"><dt className="text-ink-60">Vote dates</dt><dd>{dates.length ? `${date(dates[0])} – ${date(dates.at(-1)!)}` : "No records"}</dd></div><div className="flex flex-wrap justify-between gap-2"><dt className="text-ink-60">Snapshot generated</dt><dd>{date(s.generatedAt)}</dd></div></dl>
             <p className="mt-4 border-t border-hairline pt-4 text-sm leading-relaxed text-ink-60">{NOTES[s.chamber] ?? (s.keyBy === "openstates" ? "Selected recent floor votes retrieved through Open States, drawn from the most recently acted-on bills. Not every vote in the session; voice votes and votes without identified members are excluded." : "Selected roll calls; coverage may be incomplete.")}</p>
-            {s.rollCalls[0] && <a href={s.rollCalls[0].sourceUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex min-h-11 items-center text-xs font-semibold text-accent underline">Inspect a source record · {s.sourceLabel} ↗</a>}
+            {s.rollCalls[0] && <a href={s.rollCalls[0].sourceUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex min-h-11 items-center text-xs font-semibold text-accent underline">Inspect a source record · {s.sourceLabel}<span aria-hidden="true"> ↗</span></a>}
           </section>;
         })}
       </div>
@@ -88,7 +88,7 @@ export default function CoveragePage() {
         <p><strong className="text-ink">A vote is on a specific question.</strong> Procedural votes, amendments, confirmations, and final passage have different meanings. A bill passing one chamber does not by itself make it law. Large bills can contain several unrelated policies.</p>
         <p><strong className="text-ink">Candidate research is a separate collection.</strong> Profile records and selected key votes may cover other dates and are not counted in this snapshot inventory. Research depth varies. Check each race’s research date, notes, and cited sources.</p>
         <p><strong className="text-ink">State legislative candidate lists.</strong> {slateParagraph()}</p>
-        <p><strong className="text-ink">We welcome corrections.</strong> <a href={`${REPO_URL}/issues`} className="text-accent underline">Report a problem</a> with the page URL and a primary source. Our <Link href="/guide/methodology" className="text-accent underline">research methodology</Link> explains source selection and AI-assisted summaries.</p>
+        <p><strong className="text-ink">We welcome corrections.</strong> <a href={`${REPO_URL}/issues`} className="text-accent underline">Report a problem</a> on GitHub or email <a href={`mailto:${CORRECTIONS_EMAIL}`} className="text-accent underline">{CORRECTIONS_EMAIL}</a>, with the page URL and a primary source. Our <Link href="/guide/methodology" className="text-accent underline">research methodology</Link> explains source selection and AI-assisted summaries.</p>
       </section>
     </div>
   </main>;

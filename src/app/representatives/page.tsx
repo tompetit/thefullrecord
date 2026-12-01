@@ -4,6 +4,8 @@ import { OfficialCard } from "@/components/OfficialCard";
 import { SourceLink } from "@/components/SourceLink";
 import { getDataSource } from "@/server/datasource";
 import { LOOKUP_SCOPE, lookupMessage } from "@/lib/site";
+import { getRace } from "@/server/guide/load";
+import { getRaceResult } from "@/server/guide/results";
 import type { LookupContext } from "@/server/types";
 
 export const metadata = {
@@ -19,12 +21,15 @@ function LookupNotes({ context }: { context: LookupContext }) {
     );
   lines.push(...context.gaps, ...context.notes);
   const change = context.houseDistrictChange;
+  const changeRace = change && getRace(change.ballotSeat);
+  const changeResult = changeRace ? getRaceResult(changeRace.id) : null;
+  const changeWinner = changeResult?.status === "projected" ? changeRace?.candidates.find((c) => c.id === changeResult.winner)?.name : undefined;
   if (!lines.length && !change) return null;
   return (
     <div className="mt-4 flex max-w-2xl flex-col gap-2 border border-hairline-soft bg-paper-raised p-4 font-sans text-[13px] leading-relaxed text-ink-60">
       {change && (
         <p>
-          Your district changes for the Nov 3, 2026 election: you’ll vote in the {change.ballotLabel} race (your current representative serves {change.currentLabel}).{" "}
+          Your district changed for the Nov 3, 2026 election: you were in the {change.ballotLabel} race{changeWinner && ` (won by ${changeWinner})`} (your current representative serves {change.currentLabel}).{" "}
           <Link href={`/guide/race/${change.ballotSeat}`} className="font-semibold text-accent-deep underline">
             See the {change.ballotLabel} race →
           </Link>

@@ -1,3 +1,4 @@
+import { AiResearchedNote } from "@/components/AiResearchedNote";
 import { SourceLink } from "@/components/SourceLink";
 import Link from "@/components/Link";
 import { alignmentRace } from "@/lib/alignment";
@@ -72,6 +73,9 @@ function Comparison({ race }: { race: GuideRace }) {
     race.candidates.some((c) => c.positions.some((p) => p.issue === k) || c.statements?.some((s) => s.issue === k))
   );
   if (!issues.length || race.candidates.length < 1) return null;
+  // With 3+ candidates, those with no evidence at all collapse into one line instead of a column of dashes.
+  const noEvidence = race.candidates.length >= 3 ? race.candidates.filter((c) => !issues.some((k) => c.positions.some((p) => p.issue === k) || c.statements?.some((s) => s.issue === k))) : [];
+  const candidates = race.candidates.filter((c) => !noEvidence.includes(c));
   return (
     <section className="mt-10">
       <SectionLabel>Issue evidence — side by side</SectionLabel>
@@ -87,7 +91,7 @@ function Comparison({ race }: { race: GuideRace }) {
           <div key={k} className="border border-card bg-paper-raised p-3 font-sans">
             <h3 className="text-[13px] font-semibold text-ink-80">{ISSUES[k]}</h3>
             <ul className="mt-2 flex flex-col divide-y divide-hairline-soft">
-              {race.candidates.map((c) => {
+              {candidates.map((c) => {
                 return (
                   <li key={c.id} className="py-2 first:pt-0 last:pb-0">
                     <span className="font-serif text-[14px] font-bold text-ink">{c.name}</span>
@@ -101,13 +105,14 @@ function Comparison({ race }: { race: GuideRace }) {
       </div>
       <div className="mt-3 hidden overflow-x-auto border border-card bg-paper-raised sm:block">
         <table className="w-full min-w-[560px] border-collapse font-sans text-[12.5px]">
+          <caption className="sr-only">Candidate positions by issue</caption>
           <thead>
             <tr className="border-b border-card">
-              <th className="sticky left-0 z-10 w-[200px] bg-paper-raised p-2.5 text-left text-[11px] font-bold tracking-[0.05em] text-ink-45">
+              <th scope="col" className="sticky left-0 z-10 w-[200px] bg-paper-raised p-2.5 text-left text-[11px] font-bold tracking-[0.05em] text-ink-45">
                 ISSUE
               </th>
-              {race.candidates.map((c) => (
-                <th key={c.id} className="p-2.5 text-left align-bottom">
+              {candidates.map((c) => (
+                <th scope="col" key={c.id} className="p-2.5 text-left align-bottom">
                   <StandLink href={`/guide/race/${race.id}/${c.id}`} className="font-serif text-[14px] font-bold text-ink hover:underline">
                     {c.name}
                   </StandLink>
@@ -124,7 +129,7 @@ function Comparison({ race }: { race: GuideRace }) {
                 <th scope="row" className="sticky left-0 z-10 bg-paper-raised p-2.5 text-left align-top text-[12.5px] font-semibold text-ink-80">
                   {ISSUES[k]}
                 </th>
-                {race.candidates.map((c) => {
+                {candidates.map((c) => {
                   return (
                     <td key={c.id} className="p-2.5 align-top" title={c.positions.find((x) => x.issue === k)?.summary}>
                       <Cell c={c} k={k} race={race} />
@@ -136,6 +141,11 @@ function Comparison({ race }: { race: GuideRace }) {
           </tbody>
         </table>
       </div>
+      {noEvidence.length > 0 && (
+        <p className="mt-2 font-sans text-[12.5px] text-ink-60">
+          No documented positions found for: {noEvidence.map((c) => c.name).join(", ")}. This does not establish what they believe.
+        </p>
+      )}
     </section>
   );
 }
@@ -150,11 +160,12 @@ function KeyVoteComparison({ race }: { race: GuideRace }) {
       <SectionLabel>Key votes in Congress — side by side</SectionLabel>
       <div className="mt-3 overflow-x-auto border border-card bg-paper-raised">
         <table className="w-full min-w-[520px] border-collapse font-sans text-[12.5px]">
+          <caption className="sr-only">Key congressional votes by candidate</caption>
           <thead>
             <tr className="border-b border-card">
-              <th className="p-2.5 text-left text-[11px] font-bold tracking-[0.05em] text-ink-45">VOTE</th>
+              <th scope="col" className="p-2.5 text-left text-[11px] font-bold tracking-[0.05em] text-ink-45">VOTE</th>
               {voters.map((c) => (
-                <th key={c.id} className="p-2.5 text-left font-serif text-[14px] font-bold text-ink">{c.name}</th>
+                <th scope="col" key={c.id} className="p-2.5 text-left font-serif text-[14px] font-bold text-ink">{c.name}</th>
               ))}
             </tr>
           </thead>
@@ -163,7 +174,7 @@ function KeyVoteComparison({ race }: { race: GuideRace }) {
               <tr key={d.id} className="border-b border-hairline-soft last:border-0">
                 <td className="p-2.5 align-top">
                   <a href={d.sourceUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-ink-80 hover:underline">
-                    {d.shortTitle} ↗
+                    {d.shortTitle}<span aria-hidden="true"> ↗</span>
                   </a>
                   <div className="text-[11.5px] text-ink-45">{d.chamber === "house" ? "House" : "Senate"} · {d.date}</div>
                 </td>
@@ -311,6 +322,8 @@ export function RaceView({ race }: { race: GuideRace }) {
         </ul>
       )}
 
+      <AiResearchedNote className="mt-4" />
+
       {isMeasure ? (
         <MeasureView race={race} />
       ) : (
@@ -335,7 +348,7 @@ export function RaceView({ race }: { race: GuideRace }) {
                     {c.currentRole && (
                       <span className="mt-1 block font-sans text-[12px] leading-snug text-ink-60">{c.currentRole}</span>
                     )}
-                    <span className="mt-1.5 block font-sans text-[12.5px] font-semibold text-accent">Full profile →</span>
+                    <span className="mt-1.5 block font-sans text-[12.5px] font-semibold text-accent">Full profile<span aria-hidden="true"> →</span></span>
                   </span>
                 </StandLink>
               ))}
