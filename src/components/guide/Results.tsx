@@ -51,7 +51,7 @@ export function RaceResultPanel({ race }: { race: GuideRace }) {
           <tbody className="divide-y divide-hairline-soft">
             {rows.map((c) => (
               <tr key={c.name}>
-                <td className={`py-1.5 pr-3 ${c.id && c.id === r.winner ? "font-bold text-ink" : ""}`}>
+                <td className={`py-1.5 pr-3 ${c.id && r.status === "projected" && c.id === r.winner ? "font-bold text-ink" : ""}`}>
                   {c.id && race.officeType !== "ballot-measure" ? <Link href={`/guide/race/${race.id}/${c.id}`} className="hover:underline">{c.name}</Link> : c.name}
                 </td>
                 <td className="py-1.5 pr-3 text-right font-mono text-[12.5px]">{c.votes?.toLocaleString("en-US") ?? "—"}</td>
