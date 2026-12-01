@@ -3,17 +3,21 @@ import type { Official } from "@/server/types";
 import { personHrefForOfficial } from "@/server/people";
 import { PartyChip } from "./PartyChip";
 import { electionForSeat } from "@/server/live/elections";
-import { getRaceResult, raceForElection, standingOf } from "@/server/guide/results";
+import { getRaceResult, raceForElection, winnerOf } from "@/server/guide/results";
+import { lastName } from "@/server/live/elections";
 
 /** One official in the "Your representatives" list. Links to the profile. */
 export async function OfficialCard({ official, address = "" }: { official: Official; address?: string }) {
   const election = await electionForSeat(official.districtKey);
   const race = election && "candidates" in election ? raceForElection(election) : null;
-  const winner = race && getRaceResult(race.id) && standingOf(race, "")?.winner;
+  const winner = race && getRaceResult(race.id) && winnerOf(race);
+  // This official's own candidate in the race (a race can have two incumbents, or an appointed one).
+  const own = race?.candidates.find((c) => c.name === official.name) ?? race?.candidates.find((c) => c.incumbent && lastName(c.name) === lastName(official.name));
+  const special = !!race && /-special$/.test(race.id);
   // A line only when a winner is called for this exact seat; the card is itself a link, so no nested link here.
-  const outcome = winner && (winner.incumbent
-    ? "Re-elected Nov 3, 2026"
-    : `Term ends${/^us-(house|sen)-/.test(official.districtKey) ? " Jan 3, 2027" : ""} · successor: ${winner.name} (won Nov 3)`);
+  const outcome = winner && (own && own.id === winner.id
+    ? "Won Nov 3, 2026"
+    : `Term ends${!special && /^us-(house|sen)-/.test(official.districtKey) ? " Jan 3, 2027" : ""} · successor: ${winner.name} (won Nov 3)`);
   return (
     <Link
       href={`${personHrefForOfficial(official.id)}${address ? `?address=${encodeURIComponent(address)}` : ""}`}

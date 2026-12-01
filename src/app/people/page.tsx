@@ -1,3 +1,4 @@
+import { OG_BASE } from "@/lib/og";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "@/components/Link";
@@ -37,7 +38,7 @@ export async function generateMetadata({ searchParams }: { searchParams: SearchP
     title,
     description,
     alternates: { canonical: "/people" },
-    openGraph: { title, description },
+    openGraph: { ...OG_BASE, title, description },
     ...(filtered && { robots: { index: false, follow: true } }),
   };
 }

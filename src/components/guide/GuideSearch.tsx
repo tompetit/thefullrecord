@@ -38,12 +38,13 @@ export function GuideSearch({ initialQuery = "" }: { initialQuery?: string }) {
   const [nycOnly, setNycOnly] = useState(false);
 
   // The index (~400 KB) loads on first focus or keystroke, not with the page.
+  const wantsIndex = wanted || Boolean(office || nycOnly);
   useEffect(() => {
-    if (!wanted || races) return;
+    if (!wantsIndex || races) return;
     fetch("/api/guide/search-index")
       .then((res) => (res.ok ? res.json() : Promise.reject()))
       .then(setRaces, () => setFailed(true));
-  }, [wanted, races]);
+  }, [wantsIndex, races]);
 
   const haystacks = useMemo(
     () =>
@@ -69,7 +70,7 @@ export function GuideSearch({ initialQuery = "" }: { initialQuery?: string }) {
 
   const tokens = norm(q).split(/\s+/).filter(Boolean);
   const searching = Boolean(tokens.length || office || nycOnly);
-  const loading = wanted && !races && !failed;
+  const loading = wantsIndex && !races && !failed;
   const shown = searching ? results.slice(0, 60) : [];
 
   return (

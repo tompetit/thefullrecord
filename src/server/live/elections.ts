@@ -94,6 +94,7 @@ function raceElection(districtKey: string, race: GuideRace): SeatElection {
     electionDate: race.electionDate,
     dateLabel: "Nov 3, 2026",
     candidates: race.candidates.map((c) => ({
+      id: c.id,
       name: c.name,
       parties: c.parties,
       incumbent: c.incumbent,

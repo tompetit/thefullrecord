@@ -1,6 +1,6 @@
 import Link from "@/components/Link";
 import { RaceResultLine } from "@/components/guide/Results";
-import { getRaceResult, raceForElection, standingOf } from "@/server/guide/results";
+import { getRaceResult, raceForElection, standingLabel, standingOf, winnerOf } from "@/server/guide/results";
 import type { SeatElection, SeatNotOnBallot } from "@/server/types";
 import { SourceLink } from "./SourceLink";
 
@@ -33,7 +33,7 @@ export function ElectionCard({
 
   const race = raceForElection(election);
   const hasResult = !!race && !!getRaceResult(race.id);
-  const winner = race && standingOf(race, "")?.winner;
+  const winner = race && winnerOf(race);
   // An incumbent who is not on the slate is leaving once a winner is called.
   const leaving = winner && !election.candidates.some((c) => c.incumbent);
   return (
@@ -56,7 +56,7 @@ export function ElectionCard({
       ) : (
         <ul className="mt-2 flex flex-col gap-1.5">
           {election.candidates.map((c) => {
-            const st = race && standingOf(race, c.name);
+            const st = race && c.id ? standingOf(race, c.id) : null;
             return (
             <li
               key={c.name}
@@ -80,7 +80,7 @@ export function ElectionCard({
               )}
               {st && (
                 <span className="font-sans text-[10.5px] font-bold tracking-[0.04em] text-ink">
-                  {st.kind === "won" ? "✓ WON" : st.kind === "lost" ? "✗ LOST" : "– NOT YET CALLED"}
+                  {`${st.kind === "won" ? "✓" : st.kind === "lost" ? "✗" : "–"} ${standingLabel(st.kind).toUpperCase()}`}
                 </span>
               )}
               {c.note && (

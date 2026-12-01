@@ -50,13 +50,36 @@ export function raceForElection(e: { districtKey: string; candidates: Array<{ na
   return [`us-sen-${sen[1]}`, `us-sen-${sen[1]}-special`].map(getRace).find((r) => r && r.candidates.map((c) => c.name).sort().join("|") === names) ?? null;
 }
 
-export type Standing = { kind: "won" | "lost" | "uncalled"; winner?: GuideCandidate };
-/** How one candidate (by name) fared in a race, or null when there is no result or no candidate call to make. */
-export function standingOf(race: GuideRace, name: string): Standing | null {
+export type Standing = { kind: "won" | "lost" | "uncalled" | "runoff"; winner?: GuideCandidate };
+/**
+ * How one candidate (by race candidate id) fared in a race, or null when there is no result or no candidate call to make.
+ * Runoffs: the data only names who advanced in free text, so every candidate is "runoff" (pending).
+ */
+export function standingOf(race: GuideRace, candidateId: string): Standing | null {
   const r = getRaceResult(race.id);
   if (!r || race.officeType === "ballot-measure") return null;
+  if (r.status === "runoff") return { kind: "runoff" };
   if (r.status !== "projected") return { kind: "uncalled" };
   const winner = race.candidates.find((c) => c.id === r.winner);
   if (!winner) return { kind: "uncalled" };
-  return { kind: winner.name === name ? "won" : "lost", winner };
+  return { kind: winner.id === candidateId ? "won" : "lost", winner };
 }
+
+/** The race's winner (candidate), when one is called. */
+export const winnerOf = (race: GuideRace) => standingOf(race, "")?.winner;
+
+/** Display label for a standing, e.g. "Won" / "Lost" / "Runoff pending". */
+export const standingLabel = (k: Standing["kind"]) => ({ won: "Won", lost: "Lost", uncalled: "Not yet called", runoff: "Runoff pending" })[k];
+
+const ELECT_TITLE: Record<string, string> = {
+  "us-house": "Representative-elect",
+  "us-senate": "Senator-elect",
+  "state-senate": "State Senator-elect",
+  "state-assembly": "Assembly Member-elect",
+};
+/** "Representative-elect", "Governor-elect", "Attorney General-elect"... */
+export const electTitle = (race: GuideRace) => ELECT_TITLE[race.officeType] ?? `${race.office}-elect`;
+
+/** Specials have no fixed Jan 3 swearing-in. */
+export const takesOfficeLine = (race: GuideRace) =>
+  /-special$/.test(race.id) ? "Winner takes office once the result is certified." : race.officeType === "us-house" || race.officeType === "us-senate" ? "Winners take office Jan 3, 2027." : "Winners take office in 2027.";

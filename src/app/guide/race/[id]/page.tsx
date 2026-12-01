@@ -1,3 +1,4 @@
+import { OG_BASE } from "@/lib/og";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { RaceView } from "@/components/guide/RaceView";
@@ -19,7 +20,7 @@ export async function generateMetadata({
   const description = names
     ? `${names}: sourced records, votes, and positions for the Nov 3, 2026 election.`
     : race.area;
-  return { title, description, alternates: { canonical: `/guide/race/${race.id}` }, openGraph: { title, description } };
+  return { title, description, alternates: { canonical: `/guide/race/${race.id}` }, openGraph: { ...OG_BASE, title, description } };
 }
 
 export default async function RacePage({ params }: { params: Promise<{ id: string }> }) {

@@ -8,7 +8,7 @@ import {
   type PartyTally,
   type Position,
 } from "@/server/guide/types";
-import { fmtIso, standingOf } from "@/server/guide/results";
+import { fmtIso, standingLabel, standingOf } from "@/server/guide/results";
 import { Cites, PartyChips, money } from "./ui";
 
 /** Ledger-style building blocks for candidate pages: party-line vote record, said vs. did, money. */
@@ -177,7 +177,7 @@ export function BallotModule({ race, c }: { race: GuideRace; c: GuideCandidate }
                 {o.id === c.id ? <b className="font-semibold text-ink">{o.name}</b> : <a href={`/guide/race/${race.id}/${o.id}`} className="text-ink-80 hover:underline">{o.name}</a>}{" "}
                 <span className="inline-flex gap-0.5 align-[1px]"><PartyChips parties={o.parties} /></span>
               </td>
-              <td className="whitespace-nowrap py-1.5 text-right align-top font-mono text-[11.5px] text-ink-45">{(() => { const st = standingOf(race, o.name); return st ? (st.kind === "won" ? "✓ Won" : st.kind === "lost" ? "✗ Lost" : "– Not yet called") : o.incumbent ? "incumbent" : "challenger"; })()}</td>
+              <td className="whitespace-nowrap py-1.5 text-right align-top font-mono text-[11.5px] text-ink-45">{(() => { const st = standingOf(race, o.id); return st ? `${st.kind === "won" ? "✓" : st.kind === "lost" ? "✗" : "–"} ${standingLabel(st.kind)}` : o.incumbent ? "incumbent" : "challenger"; })()}</td>
             </tr>
           ))}
         </tbody>

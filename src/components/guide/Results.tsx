@@ -1,6 +1,6 @@
 import Link from "@/components/Link";
 import { SourceLink } from "@/components/SourceLink";
-import { getRaceResult, resultsAgeDays, resultsUpdatedAt, type RaceResult } from "@/server/guide/results";
+import { getRaceResult, resultsAgeDays, resultsUpdatedAt, takesOfficeLine, type RaceResult } from "@/server/guide/results";
 import type { GuideRace } from "@/server/guide/types";
 
 /** Neutral by design: a result is never shown in a party or Yes/No color. */
@@ -17,7 +17,7 @@ export const staleNote = () => (resultsAgeDays() > 7 ? " Results may have change
 /** One line for lists: who won, the measure's outcome, or why there's no call yet. */
 export function resultHeadline(race: GuideRace, r: RaceResult): string {
   if (r.status === "runoff") return "Goes to a runoff";
-  if (r.status === "uncalled") return r.unconfirmed ? "Result not confirmed yet" : "Not yet called — certification pending";
+  if (r.status === "uncalled") return r.unconfirmed ? "Result not confirmed yet" : "Not yet called";
   if (r.outcome) return r.outcome === "approved" ? "Approved" : "Rejected";
   const name = race.candidates.find((c) => c.id === r.winner)?.name;
   return name ? `${name}, projected winner` : "Winner projected";
@@ -63,7 +63,7 @@ export function RaceResultPanel({ race }: { race: GuideRace }) {
       )}
       <p className="mt-3 font-sans text-[12px] leading-[1.5] text-ink-60">
         {r.percentIn !== null && <>About {Math.round(r.percentIn)}% of the expected vote counted. </>}
-        As of {updatedLabel()}. {race.officeType !== "ballot-measure" && (race.officeType === "us-house" || race.officeType === "us-senate" ? "Winners take office Jan 3, 2027. " : "Winners take office in 2027. ")}Counts can change until states certify.{staleNote()}{" "}
+        As of {updatedLabel()}. {race.officeType !== "ballot-measure" && `${takesOfficeLine(race)} `}Counts can change until states certify.{staleNote()}{" "}
         {r.sources.map((s) => <span key={s.url} className="mr-2 inline-block"><SourceLink href={s.url} className="text-[12px]">{s.label}</SourceLink></span>)}
       </p>
     </section>

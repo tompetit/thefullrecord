@@ -1,3 +1,4 @@
+import { OG_BASE } from "@/lib/og";
 import { RaceResultLine } from "@/components/guide/Results";
 import type { Metadata } from "next";
 import Link from "@/components/Link";
@@ -11,7 +12,7 @@ import { SourceLink } from "@/components/SourceLink";
 import { SITE_URL, ballotLabel, partyChipProps, partyOrgName } from "@/lib/people";
 import { getDataSource } from "@/server/datasource";
 import { getCandidate, getRace } from "@/server/guide/load";
-import { getRaceResult, standingOf } from "@/server/guide/results";
+import { electTitle, getRaceResult, standingLabel, standingOf } from "@/server/guide/results";
 import { electionForSeat } from "@/server/live/elections";
 import { getBio } from "@/server/bios";
 import { getPerson, peopleInRace, peopleInSeat, type Candidacy, type Person } from "@/server/people";
@@ -35,7 +36,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   if (!p) return { title: "Person not found · The Full Record" };
   const { title, description } = describe(p);
   const url = `/people/${p.slug}`;
-  return { title, description, alternates: { canonical: url }, openGraph: { title, description, url, type: "profile", siteName: "The Full Record" } };
+  return { title, description, alternates: { canonical: url }, openGraph: { ...OG_BASE, title, description, url, type: "profile" } };
 }
 
 const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
@@ -59,7 +60,7 @@ export default async function PersonPage({ params, searchParams }: { params: Par
   // Won a race they did not already hold (an incumbent winning re-election is not "-elect").
   const elect = candidacies.flatMap((c) => {
     const race = c.raceId ? getRace(c.raceId) : null;
-    return race && standingOf(race, person.name)?.kind === "won" && !race.candidates.find((x) => x.name === person.name)?.incumbent ? [race] : [];
+    return race && c.candidateId && standingOf(race, c.candidateId)?.kind === "won" && !race.candidates.find((x) => x.id === c.candidateId)?.incumbent ? [race] : [];
   });
   const jsonLdParty = partyCode ?? ballotParties[0];
 
@@ -89,17 +90,17 @@ export default async function PersonPage({ params, searchParams }: { params: Par
               {partyCode && <PartyChip {...partyChipProps(partyCode)} />}
               {!partyCode && ballotParties.length > 0 && <PartyChips parties={ballotParties} />}
               {office ? <b className="font-medium text-band-ink">{office.role}</b> : <span>Candidate</span>}
-              {elect.map((r) => <b key={r.id} className="font-medium text-band-ink">· {r.office}-elect</b>)}
+              {elect.map((r) => <b key={r.id} className="font-medium text-band-ink">· {electTitle(r)}</b>)}
             </p>
             {candidacies.map((c) => {
               const href = c.raceId ? `/guide/race/${c.raceId}` : person.state !== "NY" && c.seatKey ? `/guide/state/${person.state.toLowerCase()}` : null;
               const race = c.raceId ? getRace(c.raceId) : null;
-              const st = race && getRaceResult(race.id) ? standingOf(race, person.name) : null;
+              const st = race && c.candidateId && getRaceResult(race.id) ? standingOf(race, c.candidateId) : null;
               return (
                 <p key={c.raceId ?? c.seatKey} className="font-sans text-[13px] text-band-muted">
                   {st ? "2026 election result:" : "Was on the ballot Nov 3, 2026:"}{" "}
                   {href ? <Link href={href} className="font-semibold text-band-ink underline decoration-band-muted underline-offset-4 hover:decoration-band-ink">{raceLabel(c, person)}</Link> : <span className="font-semibold text-band-ink">{raceLabel(c, person)}</span>}
-                  {st && <> · <b className="font-semibold text-band-ink">{st.kind === "won" ? "✓ Won" : st.kind === "lost" ? `✗ Lost (winner: ${st.winner?.name})` : "– Not yet called"}</b></>}
+                  {st && <> · <b className="font-semibold text-band-ink">{st.kind === "won" ? "✓ Won" : st.kind === "lost" ? `✗ Lost (winner: ${st.winner?.name})` : `– ${standingLabel(st.kind)}`}</b></>}
                 </p>
               );
             })}

@@ -72,7 +72,7 @@ export default function MethodologyPage() {
             Each sentence about a candidate carries numbered citations that open the
             source. If a claim can&rsquo;t be sourced, it isn&rsquo;t published. Each race
             page lists every source it uses and notes what we couldn&rsquo;t find. Profiles
-            marked fact-checked have had an independent second pass that re-opens the
+            without a &ldquo;not yet independently fact-checked&rdquo; note have had an independent second pass that re-opens the
             cited sources and corrects or removes anything they don&rsquo;t support.{" "}
             {bios.unchecked.toLocaleString()} of {bios.total.toLocaleString()} profiles have not yet had that
             pass and say so on the page.

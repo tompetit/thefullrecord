@@ -1,7 +1,8 @@
+import { AiResearchedNote } from "@/components/AiResearchedNote";
 import { ISSUES, type GuideCandidate, type GuideRace } from "@/server/guide/types";
 import { BallotModule, ModHead, MoneyDetails, PartyLineModule, SaidVsDidTable, VoteTable, voteRows } from "./Ledger";
 import { resultHeadline } from "./Results";
-import { fmtIso, getRaceResult, standingOf } from "@/server/guide/results";
+import { electTitle, fmtIso, getRaceResult, standingLabel, standingOf } from "@/server/guide/results";
 import { CitedText, Cites, IncumbentTag, PartyChips } from "./ui";
 
 const DEPTH_NOTE: Record<GuideCandidate["researchDepth"], string | null> = {
@@ -16,7 +17,7 @@ const RECENT_VOTES = 8;
 export function CandidateBand({ race, candidate: c, breadcrumb }: { race: GuideRace; candidate: GuideCandidate; breadcrumb?: React.ReactNode }) {
   const opponents = race.candidates.filter((o) => o.id !== c.id);
   const result = getRaceResult(race.id);
-  const standing = standingOf(race, c.name);
+  const standing = standingOf(race, c.id);
   const ids = [c.bioguideId && `BIOGUIDE ${c.bioguideId}`, c.fecId && `FEC ${c.fecId}`].filter(Boolean).join(" · ");
   return (
     <header className="bg-band text-band-ink">
@@ -27,7 +28,7 @@ export function CandidateBand({ race, candidate: c, breadcrumb }: { race: GuideR
           <h1 className="mb-2 mt-1.5 text-balance font-sans text-[30px] font-extrabold leading-none tracking-[-0.025em] sm:text-[40px] lg:text-[46px]">{c.name}</h1>
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-serif text-[17px] leading-snug text-band-muted">
             <b className="font-medium text-band-ink">{c.currentRole ?? (c.incumbent ? "Incumbent" : "Candidate")}</b>
-            {standing && <span>· {standing.kind === "won" ? (c.incumbent ? "✓ Won re-election" : `✓ Won · ${race.office}-elect`) : standing.kind === "lost" ? "✗ Lost" : "– Not yet called"}</span>}
+            {standing && <span>· {standing.kind === "won" ? (c.incumbent ? "✓ Won" : `✓ Won · ${electTitle(race)}`) : `${standing.kind === "lost" ? "✗" : "–"} ${standingLabel(standing.kind)}`}</span>}
             <span className="inline-flex gap-1 [&>span]:border-band-muted [&>span]:text-band-ink">
               <PartyChips parties={c.parties} />
             </span>
@@ -118,6 +119,7 @@ export function CandidateProfile({ race, candidate: c }: { race: GuideRace; cand
           sub="Each documented position next to the recorded floor votes we map to the same issue. Votes are compared one at a time; no overall stance is inferred from them."
         >
           <SaidVsDidTable race={race} positions={c.positions} />
+          <AiResearchedNote className="mt-2" />
         </Section>
       )}
 

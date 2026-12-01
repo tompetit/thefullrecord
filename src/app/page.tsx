@@ -1,3 +1,4 @@
+import { OG_BASE } from "@/lib/og";
 import Link from "@/components/Link";
 import { AddressLookupForm } from "@/components/AddressLookupForm";
 import { ISSUE_TOPICS, chamberLabel, type IssueRecord } from "@/lib/issues";
@@ -7,7 +8,7 @@ const DESCRIPTION = "Look up any U.S. address to explore your representatives’
 export const metadata = {
   description: DESCRIPTION,
   alternates: { canonical: "/" },
-  openGraph: { title: "The Full Record", description: DESCRIPTION },
+  openGraph: { ...OG_BASE, title: "The Full Record", description: DESCRIPTION },
 };
 
 // The 90-day window is computed when the page is built; rebuild daily.
@@ -51,7 +52,7 @@ export default function Home() {
             <Link href="/guide/results" className="inline-flex min-h-11 items-center text-sm font-semibold text-accent underline underline-offset-4">2026 election results <span aria-hidden="true">→</span></Link>
             <Link href="/votes" className="inline-flex min-h-11 items-center text-sm font-semibold text-accent underline underline-offset-4">Explore the votes by issue <span aria-hidden="true">→</span></Link>
           </div>
-          <p className="mt-5 text-xs text-ink-60">Nonpartisan. Source-linked. Yours to judge. Summaries and profiles are AI-written from cited sources and labeled as such. <Link href="/guide/methodology" className="underline">How we research</Link></p>
+          <p className="mt-5 text-xs text-ink-60">Nonpartisan. Source-linked. Yours to judge. AI-written summaries and profiles are labeled as such. <Link href="/guide/methodology" className="underline">How we research</Link></p>
         </div>
         <aside className="relative self-center border border-card bg-paper-raised p-6 sm:p-8" aria-label="How to read a voting record">
           <div className="flex items-center justify-between border-b border-hairline pb-4 text-[10px] font-bold uppercase tracking-[0.12em] text-ink-60"><span>A closer look</span><span className="text-accent">The evidence matters</span></div>
