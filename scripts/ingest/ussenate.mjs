@@ -31,8 +31,17 @@ const COUNT = argValues("--count")[0] === undefined ? Infinity : Number(argValue
 if (!(COUNT >= 1)) throw new Error("--count must be a positive integer");
 const REFETCH = ARGS.includes("--refetch");
 
+// senate.gov answers 403 for a while when a long run trips its rate limit; wait it out rather than abort.
 async function fetchText(url) {
-  return (await politeGet(url, { minGapMs: 200 })).text();
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await (await politeGet(url, { minGapMs: 350 })).text();
+    } catch (error) {
+      if (!/-> 403/.test(error.message) || attempt >= 6) throw error;
+      console.warn(`  403 from senate.gov; pausing 30s (retry ${attempt + 1})`);
+      await new Promise((r) => setTimeout(r, 30_000));
+    }
+  }
 }
 
 const tag = (xml, name) =>
@@ -104,6 +113,20 @@ async function main() {
     .sort((a, b) => a.firstSenateStart.localeCompare(b.firstSenateStart) || a.name.localeCompare(b.name));
   if (senators.length < 90) throw new Error("congress-legislators Senate roster looks incomplete; keeping previous snapshot");
   const lisToBioguide = Object.fromEntries(senators.map((s) => [s.lis, s.bioguide]));
+  // Senators who served part of the 119th Congress and left (resigned, appointed out, died) still cast recorded votes;
+  // the current roster alone drops them and shorts every tally. They get no seat key, but a `members` entry for display.
+  const historical = JSON.parse(
+    await fetchText("https://unitedstates.github.io/congress-legislators/legislators-historical.json")
+  );
+  const partyCode = (p) => ({ Democrat: "D", Republican: "R", Independent: "I" })[p] ?? p?.slice(0, 3).toUpperCase();
+  const members = [];
+  for (const l of historical) {
+    const term = l.terms.findLast((t) => t.type === "sen" && t.end > "2025-01-03");
+    if (!term || !l.id.lis || lisToBioguide[l.id.lis]) continue;
+    lisToBioguide[l.id.lis] = l.id.bioguide;
+    members.push({ key: l.id.bioguide, name: l.name.official_full, party: partyCode(term.party), district: term.state });
+  }
+  console.log(`${members.length} departed 119th-Congress senators: ${members.map((m) => m.name).join(", ")}`);
   const memberKeys = {};
   const perState = {};
   for (const s of senators) {
@@ -187,6 +210,7 @@ async function main() {
     sourceLabel: "Roll call · U.S. Senate",
     sessionRollCallTotal: latest,
     memberKeys,
+    members,
     rollCalls,
   };
   await writeSnapshot(OUT, snapshot, { compact: true });
