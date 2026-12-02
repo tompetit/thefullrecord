@@ -6,7 +6,6 @@ import { SectionLabel } from "@/components/guide/ui";
 import { GUIDE_SCOPE } from "@/lib/site";
 import { getAllRaces } from "@/server/guide/load";
 import type { GuideRace } from "@/server/guide/types";
-import { toSearchRaces } from "@/server/guide/search";
 
 export const metadata = {
   title: "2026 Voter Guide — The Full Record",
@@ -56,7 +55,7 @@ export default function GuidePage() {
       <section className="mx-auto w-full max-w-7xl px-4 sm:px-6 pt-10 lg:px-10 lg:pt-14">
         <div>
           <p className="font-sans text-[11px] font-bold tracking-[0.1em] text-accent">
-            GENERAL ELECTION · NOVEMBER 3, 2026 · RESULTS COMING IN
+            GENERAL ELECTION · NOVEMBER 3, 2026 · UNOFFICIAL RESULTS
           </p>
           <h1 className="mt-3 font-serif text-[36px] font-semibold leading-[1.1] tracking-[-0.02em] text-ink text-pretty lg:text-[54px]">
             See who won, and what they&rsquo;ve actually done.
@@ -66,7 +65,8 @@ export default function GuidePage() {
           </p>
           <BallotAddressForm />
           <p className="mt-4 font-sans text-[13.5px] text-ink-60">
-            Or{" "}
+            <a href="#states" className="font-semibold underline hover:text-ink">Find your state</a>
+            {" · "}
             <Link href="/guide/results" className="font-semibold underline hover:text-ink">all 2026 results</Link>
             {" · "}
             <Link href="/guide/match" className="underline hover:text-ink">compare by issue</Link>
@@ -81,7 +81,7 @@ export default function GuidePage() {
       <section className="mx-auto mt-14 w-full max-w-7xl px-4 sm:px-6 lg:px-10">
         <SectionLabel>Search researched races</SectionLabel>
         <div className="mt-3">
-          <GuideSearch races={toSearchRaces(races)} />
+          <GuideSearch />
         </div>
       </section>
 
@@ -110,7 +110,7 @@ export default function GuidePage() {
         </section>
       )}
 
-      <section className="mx-auto mt-14 w-full max-w-7xl px-4 sm:px-6 lg:px-10">
+      <section id="states" className="mx-auto mt-14 w-full max-w-7xl scroll-mt-4 px-4 sm:px-6 lg:px-10">
         <SectionLabel>Congress, state by state</SectionLabel>
         <div className="mt-3 grid grid-cols-2 gap-1.5 sm:grid-cols-3 md:grid-cols-5">
           {ALL_STATES.map((st) => (

@@ -61,7 +61,12 @@ export function IssueRecordSection({ rows, party, address }: { rows: IssueRow[];
                             <Link href={v.href} className="hover:underline">{v.title}</Link>
                           </p>
                           {v.summary && (
-                            <p className="mt-0.5 line-clamp-3 font-sans text-[12.5px] leading-[1.5] text-ink-80">{v.summary}</p>
+                            <p className="mt-0.5 line-clamp-3 font-sans text-[12.5px] leading-[1.5] text-ink-80">
+                              <span className="mr-1.5 rounded-[2px] border border-chip-border px-1.5 py-px align-middle text-[10.5px] text-ink-45">
+                                {v.summarySource === "official" ? "Official summary" : "AI summary"}
+                              </span>
+                              {v.summary}
+                            </p>
                           )}
                           <p className="mt-0.5 flex flex-wrap items-center gap-x-2 font-sans text-xs text-ink-60">
                             <span>

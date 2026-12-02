@@ -20,28 +20,28 @@ const VARIANTS: Record<
     sub: "VOTED",
     box: "bg-accent-tint border-[1.5px] border-solid border-accent",
     wordColor: "text-accent-deep",
-    subColor: "text-accent-soft",
+    subColor: "text-accent-deep",
   },
   no: {
     word: "No",
     sub: "VOTED",
     box: "bg-umber-tint border-[1.5px] border-solid border-umber",
     wordColor: "text-umber-deep",
-    subColor: "text-umber-soft",
+    subColor: "text-umber-deep",
   },
   present: {
     word: "Present",
     sub: "RECORDED",
-    box: "bg-transparent border-[1.5px] border-solid border-chip-border",
+    box: "bg-transparent border-[1.5px] border-solid border-not-voting",
     wordColor: "text-ink-60",
-    subColor: "text-ink-45",
+    subColor: "text-ink-60",
   },
   absent: {
     word: "Not voting",
     sub: "NO VOTE",
-    box: "bg-transparent border-[1.5px] border-dashed border-[#c9c0ac]",
-    wordColor: "text-ink-45",
-    subColor: "text-ink-35",
+    box: "bg-transparent border-[1.5px] border-dashed border-not-voting",
+    wordColor: "text-ink-60",
+    subColor: "text-ink-60",
   },
 };
 
@@ -75,7 +75,7 @@ export function VoteBadge({
         {v.word}
       </span>
       <span
-        className={`inline-flex items-center gap-0.5 font-sans text-[9.5px] font-semibold tracking-[0.04em] ${v.subColor}`}
+        className={`inline-flex items-center gap-0.5 font-sans text-[11px] font-semibold tracking-[0.04em] ${v.subColor}`}
       >
         <Glyph name={VOTE_GLYPH[vote]} />
         {v.sub}

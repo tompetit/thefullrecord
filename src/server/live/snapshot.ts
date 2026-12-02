@@ -144,7 +144,7 @@ function summaryJuris(file: string): string | undefined {
   if (file.startsWith("state-")) return file.split("-")[1];
   return ({ house: "us", ussenate: "us", "senate-ny": "ny", "assembly-ny": "ny", council: "nyc" } as Record<string, string>)[file];
 }
-const longDate = (iso: string) =>
+export const longDate = (iso: string) =>
   new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 const normTitle = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
@@ -170,9 +170,14 @@ function addSummaries(snapshot: ChamberSnapshot) {
     // Bill numbers repeat across sessions, so a summary may also be keyed by bill and title.
     const s = all[`${juris}:${rc.bill}|${normTitle(rc.title)}`] ?? all[`${juris}:${rc.bill}`];
     if (s && normTitle(s.title) === normTitle(rc.title)) {
+      // A summary written from a version AFTER this vote describes a different text; on amendment/procedural votes its subject differs, so drop it.
+      const later = !!s.asOf && s.asOf > rc.date;
+      if (later && (rc.amendment || rc.kind === "procedural")) continue;
       // Each summary was checked against one vote's version of the bill; on other votes say which.
-      const other = s.asOf && s.asOf !== rc.date && !/^As /.test(s.summary);
-      rc.summary = other ? `On the version voted ${longDate(s.asOf!)}: ${s.summary}` : s.summary;
+      const other = later || (s.asOf && s.asOf !== rc.date && !/^As /.test(s.summary));
+      rc.summary = later
+        ? `Describes the bill as of ${longDate(s.asOf!)}, after this vote, so the text may differ from what was voted on: ${s.summary}`
+        : other ? `On the version voted ${longDate(s.asOf!)}: ${s.summary}` : s.summary;
       rc.summarySource = "ai";
     }
   }
@@ -213,6 +218,45 @@ function addTopics(snapshot: ChamberSnapshot) {
   }
 }
 
+/**
+ * Yes/no counts stated in a roll call's official `outcome` ("Agreed to 46–45"), or null when it states none.
+ * Pure; the first "N–M" pair wins.
+ */
+export function parseOutcomeTally(outcome: string): { yes: number; no: number } | null {
+  const m = /(\d+)\s*[–—-]\s*(\d+)/.exec(outcome ?? "");
+  return m ? { yes: Number(m[1]), no: Number(m[2]) } : null;
+}
+
+/**
+ * When the recorded votes don't add up to the official count, the official yes/no and how many
+ * recorded votes could not be matched to a member; null when they agree or the outcome states no count.
+ */
+export function tallyMismatch(rc: Pick<SnapshotRollCall, "outcome" | "votes">): { yes: number; no: number; unmatched: number } | null {
+  const official = parseOutcomeTally(rc.outcome);
+  if (!official) return null;
+  let yes = 0, no = 0;
+  for (const v of Object.values(rc.votes)) { if (v === "yes") yes++; else if (v === "no") no++; }
+  if (yes === official.yes && no === official.no) return null;
+  return { ...official, unmatched: Math.max(official.yes - yes, 0) + Math.max(official.no - no, 0) };
+}
+
+const sharedCache = new WeakMap<ChamberSnapshot, Set<string>>();
+/** sourceUrls used by more than one roll call in the snapshot (computed once per snapshot). */
+export function sharedSourceUrls(snapshot: ChamberSnapshot): Set<string> {
+  let set = sharedCache.get(snapshot);
+  if (!set) {
+    const seen = new Set<string>();
+    set = new Set<string>();
+    for (const rc of snapshot.rollCalls) (seen.has(rc.sourceUrl) ? set : seen).add(rc.sourceUrl);
+    sharedCache.set(snapshot, set);
+  }
+  return set;
+}
+
+/** Latest roll-call date (YYYY-MM-DD) among the given snapshots; "" when empty. */
+export const latestRollDate = (snapshots: ChamberSnapshot[]) =>
+  snapshots.reduce((max, s) => s.rollCalls.reduce((m, rc) => (rc.date > m ? rc.date : m), max), "");
+
 /** AI topics when tagged, else keyword matching. */
 export const rollCallTopics = (rc: SnapshotRollCall) => rc.topics ?? classifyIssues(rc.title, rc.summary, rc.question);
 
@@ -232,7 +276,9 @@ export function partyFor(
       partyRoster = {};
     }
   }
-  return snapshot.file ? partyRoster?.[snapshot.file]?.[memberKey] : undefined;
+  const listed = snapshot.file ? partyRoster?.[snapshot.file]?.[memberKey] : undefined;
+  // Departed members (e.g. senators who left mid-Congress) are not in parties.json; the snapshot carries their party.
+  return listed ?? (snapshot.members?.find((m) => m.key === memberKey)?.party ?? undefined);
 }
 
 const splits = new WeakMap<SnapshotRollCall, PartySplit>();
@@ -244,9 +290,7 @@ export function rollCallSplit(
 ): PartySplit {
   let split = splits.get(rc);
   if (!split) {
-    partyFor(snapshot, ""); // loads the roster
-    const roster = (snapshot.file && partyRoster?.[snapshot.file]) || {};
-    split = partySplit(rc.votes, (k) => roster[k]);
+    split = partySplit(rc.votes, (k) => partyFor(snapshot, k));
     splits.set(rc, split);
   }
   return split;

@@ -1,4 +1,6 @@
+import { OG_BASE } from "@/lib/og";
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import Link from "@/components/Link";
 import { PersonCard } from "@/components/PersonCard";
 import { stateName } from "@/lib/usStates";
@@ -23,17 +25,20 @@ function parse(params: Record<string, string | string[] | undefined>) {
     state: peopleStates().includes(state) ? state : undefined,
     kind,
     level,
-    page: Math.floor(Number(text("page"))) || 1,
+    page: Math.max(1, Math.floor(Number(text("page")))) || 1,
   };
   return filters;
 }
 
 export async function generateMetadata({ searchParams }: { searchParams: SearchParams }): Promise<Metadata> {
   const filtered = Object.keys(await searchParams).length > 0;
+  const title = "People — every official and 2026 candidate · The Full Record";
+  const description = "A directory of current members of Congress, state legislators and NYC Council members, and the candidates on the Nov 3, 2026 ballot we know of, each with a sourced profile.";
   return {
-    title: "People — every official and 2026 candidate · The Full Record",
-    description: "A directory of current members of Congress, state legislators and NYC Council members, and the candidates on the Nov 3, 2026 ballot we know of, each with a sourced profile.",
+    title,
+    description,
     alternates: { canonical: "/people" },
+    openGraph: { ...OG_BASE, title, description },
     ...(filtered && { robots: { index: false, follow: true } }),
   };
 }
@@ -41,6 +46,7 @@ export async function generateMetadata({ searchParams }: { searchParams: SearchP
 export default async function PeoplePage({ searchParams }: { searchParams: SearchParams }) {
   const filters = parse(await searchParams);
   const { items, total, page, pages } = searchPeople(filters);
+  if (filters.page! > pages) notFound();
   const active = Boolean(filters.q || filters.state || filters.kind || filters.level);
   const href = (p: number) => {
     const qs = new URLSearchParams();

@@ -94,6 +94,7 @@ function raceElection(districtKey: string, race: GuideRace): SeatElection {
     electionDate: race.electionDate,
     dateLabel: "Nov 3, 2026",
     candidates: race.candidates.map((c) => ({
+      id: c.id,
       name: c.name,
       parties: c.parties,
       incumbent: c.incumbent,
@@ -121,6 +122,11 @@ async function senateElection(
     if (race?.candidates.length && isIncumbentMember(race, senator))
       return raceElection(districtKey, race);
   }
+  // Term ends Jan 3, 2027 -> this senator's seat is the regular 2026 race; with no incumbent on the
+  // slate they didn't run or lost the primary, and the race result names the successor.
+  const regular = getRace(`us-sen-${st}`);
+  if (senator.termEnd.startsWith("2027-01-03") && regular?.candidates.length && !regular.candidates.some((c) => c.incumbent))
+    return raceElection(districtKey, regular);
   const year = Number(senator.termEnd.slice(0, 4)) - 1;
   // A seat up in 2026 with no matching incumbent may be open or unresearched; make no claim.
   if (!Number.isFinite(year) || year <= 2026) return null;

@@ -206,3 +206,13 @@ test('ranking: a partly typed city after house + street is a city prefix', () =>
   const bk = rankCandidates(parseQuery('100 Smith St Manh'), [{ ...cand('100', 'Smith Street', 'New York', '10001', 'nyc'), detail: 'Manhattan, NY 10001' }]);
   assert.equal(bk.length, 1);
 });
+
+test('rankCandidates collapses a no-number query to one entry per street', () => {
+  const out = rankCandidates(parseQuery('eastern parkway brooklyn'), [
+    cand('2019', 'Eastern Parkway', 'Brooklyn', '11207', 'nyc'),
+    cand('2025', 'Eastern Parkway', 'Brooklyn', '11207', 'nyc'),
+    cand('200', 'Eastern Parkway', 'Brooklyn', '11238'),
+  ]);
+  assert.deepEqual(out.map((s) => s.address), ['Eastern Parkway, Brooklyn, NY 11207', 'Eastern Parkway, Brooklyn, NY 11238']);
+  assert.ok(out.every((s) => s.street));
+});

@@ -3,7 +3,11 @@ import { test } from "node:test";
 import { parseCsv } from "../src/lib/csv.ts";
 import { loadTs } from "./helpers/loadTs.mjs";
 
-const { buildCongressRoster, parseStateRoster } = loadTs("../src/server/live/rosters.ts", { "../../lib/csv": { parseCsv } });
+const { buildCongressRoster, parseStateRoster } = loadTs("../src/server/live/rosters.ts", {
+  "../../lib/csv": { parseCsv },
+  "node:fs": { readFileSync: () => JSON.stringify({ parties: { "assembly-ny": { 44: "D" } } }) },
+  "node:path": { join: (...p) => p.join("/") },
+});
 const leg = (bioguide, name, terms) => ({ id: { bioguide }, name: { official_full: name, first: name, last: name }, terms });
 const rep = (state, district, party = "Democrat", extra = {}) => ({ type: "rep", start: "2025-01-03", end: "2027-01-03", state, district, party, ...extra });
 const sen = (state, start, party = "Democrat") => ({ type: "sen", start, end: "2029-01-03", state, party });

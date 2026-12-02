@@ -1,3 +1,4 @@
+import { OG_BASE } from "@/lib/og";
 import type { Metadata } from "next";
 import { Newsreader, Libre_Franklin, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
@@ -31,6 +32,8 @@ export const metadata: Metadata = {
   title: "The Full Record",
   description:
     "Recorded votes and sourced research on U.S. elected officials. Coverage has limits; we show them.",
+  openGraph: OG_BASE,
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({

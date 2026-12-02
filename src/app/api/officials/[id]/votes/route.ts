@@ -7,6 +7,9 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params;
+  if (!(await getDataSource().getOfficial(id))) {
+    return NextResponse.json({ error: "Official not found" }, { status: 404 });
+  }
   const sp = request.nextUrl.searchParams;
   const filter = sp.get("filter");
   const votes = await getDataSource().getVotes(id, {

@@ -101,6 +101,14 @@ export function AddressInput({
 
   function pick(s: AddressSuggestion) {
     picked.current = s.address;
+    if (s.street) {
+      // A street without a number: fill it in and leave the caret in front for the house number.
+      onValueChange(s.address);
+      setOpen(false);
+      setActive(-1);
+      requestAnimationFrame(() => inputRef.current?.setSelectionRange(0, 0));
+      return;
+    }
     // Commit the new value before submitting so the form reads it.
     flushSync(() => {
       onValueChange(s.address);

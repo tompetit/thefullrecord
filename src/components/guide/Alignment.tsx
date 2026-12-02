@@ -32,6 +32,20 @@ const VOTE_MATCH: Record<VoteMatch, { mark: string; word: string }> = {
   not_compared: { mark: "○", word: "Shown, not compared" },
 };
 
+const TOPIC_COUNT = Object.keys(ISSUES).length;
+const documentedCount = (c: { positions: Array<{ issue: string }> }) => new Set(c.positions.map((p) => p.issue)).size;
+
+/** Neutral note for a race whose candidates have very uneven documentation. Never ranks. */
+export function EvidenceGapNote({ candidates }: { candidates: Array<{ positions: Array<{ issue: string }> }> }) {
+  const n = candidates.map(documentedCount);
+  if (Math.max(...n) - Math.min(...n) <= 3) return null;
+  return (
+    <p className="mt-2 font-sans text-[12px] leading-snug text-ink-60">
+      These candidates have different amounts of documented evidence; a missing position is not a stance.
+    </p>
+  );
+}
+
 export const DISCLAIMER =
   "This compares your answers with documented positions. It is not a recommendation and doesn't rank candidates.";
 
@@ -88,7 +102,8 @@ export function AlignmentBreakdown({
           <PartyChips parties={candidate.parties} />
         </div>
       )}
-      <p className="mt-2 font-sans text-[13px] font-semibold text-ink-80">{countsSentence(counts)}</p>
+      <p className="mt-2 font-sans text-[12px] text-ink-60">Documented positions: {documentedCount(candidate)} of {TOPIC_COUNT} topics</p>
+      <p className="mt-1 font-sans text-[13px] font-semibold text-ink-80">{countsSentence(counts)}</p>
       <ul className="mt-3 divide-y divide-hairline">
         {items.filter((item) => item.outcome !== "none").map((item) => {
           return (

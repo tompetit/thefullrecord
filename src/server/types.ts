@@ -168,6 +168,8 @@ export interface LookupContext {
 }
 
 export interface ElectionCandidate {
+  /** Voter-guide candidate id when the slate comes from a researched race */
+  id?: string;
   name: string;
   /** Ballot-line labels as listed by the source (D, R, C, WFP…) */
   parties: string[];

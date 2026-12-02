@@ -61,7 +61,7 @@ export default async function BallotPage({ searchParams }: { searchParams: Promi
                 href={`/guide/match?address=${encodeURIComponent(address)}`}
                 className="bg-ink px-4 py-2.5 font-sans text-[14px] font-bold text-paper hover:opacity-90"
               >
-                Compare by issue →
+                Compare by issue<span aria-hidden="true"> →</span>
               </Link>
             </div>
             {result.races.length + result.stateSeats.length === 0 && (
@@ -80,7 +80,7 @@ export default async function BallotPage({ searchParams }: { searchParams: Promi
                         {i + 1}. {OFFICE_LABEL[r.officeType]}
                       </SectionLabel>
                       <Link href={`/guide/race/${r.id}`} className="whitespace-nowrap font-sans text-[12.5px] font-semibold text-accent">
-                        Race details →
+                        Race details<span className="sr-only"> for {r.title}</span><span aria-hidden="true"> →</span>
                       </Link>
                     </div>
                     <Link href={`/guide/race/${r.id}`} className="mt-1 block font-serif text-[20px] font-bold text-ink hover:underline">
@@ -174,7 +174,7 @@ function StateSeatItem({ n, seat }: { n: number; seat: BallotStateSeat }) {
             <p className="mt-1 font-sans text-xs text-ink-60">No contested votes for this member are in our dataset yet.</p>
           )}
           <Link href={personHrefForOfficial(inc.officialId)} className="inline-flex min-h-11 items-center font-sans text-xs font-semibold text-accent underline">
-            Full voting record →
+            Full voting record<span className="sr-only"> for {inc.name}</span><span aria-hidden="true"> →</span>
           </Link>
         </div>
       ))}

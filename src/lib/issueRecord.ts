@@ -15,6 +15,8 @@ export interface IssueExample {
   href: string;
   title: string;
   summary?: string;
+  /** Who wrote `summary`: the official record or an AI */
+  summarySource?: "ai" | "official";
   date: string;
   dateLabel: string;
   sourceUrl: string;

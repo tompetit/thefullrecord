@@ -1,10 +1,13 @@
 import { SectionLabel } from "@/components/guide/ui";
+import Link from "@/components/Link";
 import { getAllRaces, getKeyVoteDefs } from "@/server/guide/load";
+import { getSnapshots } from "@/server/live/snapshot";
+import { rollCallHref } from "@/server/rollcall";
 
 export const metadata = {
   title: "Key votes in Congress, 2025–26 — The Full Record",
   description:
-    "The most consequential House and Senate floor votes of the 119th Congress, and how every member running in 2026 voted — straight from the official roll calls.",
+    "The most consequential House and Senate floor votes of the 119th Congress, and how every member who ran in 2026 voted — straight from the official roll calls.",
 };
 
 const VOTE_GROUPS = [
@@ -17,6 +20,8 @@ const VOTE_GROUPS = [
 export default function KeyVotesPage() {
   const defs = getKeyVoteDefs();
   const races = getAllRaces();
+  // Official roll-call URL -> our own vote page, where the roll call is in the snapshots.
+  const pageByUrl = new Map(getSnapshots().flatMap((s) => s.rollCalls.map((r) => [r.sourceUrl, rollCallHref(s.file!, r.id)] as const)));
   // voteId -> vote -> [{name, raceId, candidateId, state, parties}]
   const byVote = new Map<string, Map<string, Array<{ name: string; raceId: string; cid: string; label: string }>>>();
   for (const r of races)
@@ -39,7 +44,7 @@ export default function KeyVotesPage() {
           {defs.length} of the most consequential floor votes of the 119th
           Congress, chosen across topics. Every position is read directly from
           the official roll call published by the House Clerk or the Senate.
-          Under each vote: how every member of Congress on a 2026 ballot in this
+          Under each vote: how every member of Congress on the 2026 ballot in this
           guide voted.
         </p>
         {(["house", "senate"] as const).map((chamber) => (
@@ -51,13 +56,16 @@ export default function KeyVotesPage() {
                 .sort((a, b) => b.date.localeCompare(a.date))
                 .map((d) => {
                   const groups = byVote.get(d.id);
+                  const page = pageByUrl.get(d.sourceUrl);
                   const n = groups ? [...groups.values()].reduce((s, l) => s + l.length, 0) : 0;
                   return (
                     <li key={d.id} id={d.id} className="border border-card bg-paper-raised p-4">
                       <div className="font-sans text-[11px] font-bold tracking-[0.06em] text-ink-45">
                         {d.bill} · {d.date} · {d.topic.toUpperCase()}
                       </div>
-                      <h2 className="mt-1 font-serif text-[18px] font-bold leading-snug text-ink">{d.shortTitle}</h2>
+                      <h2 className="mt-1 font-serif text-[18px] font-bold leading-snug text-ink">
+                        {page ? <Link href={page} className="hover:underline">{d.shortTitle}</Link> : d.shortTitle}
+                      </h2>
                       <p className="mt-1.5 font-sans text-[13.5px] leading-[1.55] text-ink-80">{d.summary}</p>
                       <p className="mt-2 font-sans text-[12.5px] text-ink-60">
                         <b className="text-ink-80">{d.result} {d.yea}–{d.nay}</b> · {d.question} ·{" "}
@@ -76,7 +84,7 @@ export default function KeyVotesPage() {
                       {groups && (
                         <details className="mt-2">
                           <summary className="cursor-pointer font-sans text-[12.5px] font-semibold text-ink-80">
-                            How {n} candidates on 2026 ballots voted
+                            How {n} candidates on the 2026 ballot voted
                           </summary>
                           <div className="mt-2 grid gap-3 sm:grid-cols-2">
                             {VOTE_GROUPS.filter(([k]) => groups.get(k)?.length).map(([k, label]) => (

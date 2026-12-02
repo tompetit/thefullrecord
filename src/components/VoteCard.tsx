@@ -4,7 +4,7 @@ import { SourceLink } from "./SourceLink";
 import { VoteBadge } from "./VoteBadge";
 
 const sameText = (a: string, b: string) => a.trim().replace(/\s+/g, " ").toLowerCase() === b.trim().replace(/\s+/g, " ").toLowerCase();
-const Dot = () => <span className="text-[#c9c0ac]">·</span>;
+const Dot = () => <span className="text-not-voting">·</span>;
 
 /**
  * The vote card — the atomic unit of the product.
@@ -63,7 +63,7 @@ export function VoteCard({
         <span>{vote.dateLabel}</span>
         <span className="ml-auto -my-3 inline-flex min-h-11 items-center">
           <SourceLink href={vote.sourceUrl}>
-            {desktop ? vote.sourceLabel : "Roll call"}
+            {desktop ? vote.sourceLabel : "Roll call"}<span className="sr-only"> for {vote.title}</span>
           </SourceLink>
         </span>
       </div>

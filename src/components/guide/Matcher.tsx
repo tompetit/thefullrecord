@@ -13,7 +13,7 @@ import {
   type StandEntry,
 } from "@/lib/alignment";
 import { ISSUES, type GuideRace, type IssueKey } from "@/server/guide/types";
-import { AlignmentBreakdown, AlignmentDisclaimer } from "./Alignment";
+import { AlignmentBreakdown, AlignmentDisclaimer, EvidenceGapNote } from "./Alignment";
 import { Cites, PartyChips } from "./ui";
 
 const ISSUE_KEYS = Object.keys(ISSUES) as IssueKey[];
@@ -132,6 +132,7 @@ export function Matcher({ races, placeLabel, initialStand }: { races: GuideRace[
           const slim = alignmentRace(race);
           return <section key={race.id} aria-labelledby={`race-${race.id}`}>
             <RaceHeading race={race} param={param} />
+            <EvidenceGapNote candidates={slim.candidates} />
             <div className="mt-4 grid items-start gap-4 lg:grid-cols-2">
               {slim.candidates.map((c) => <AlignmentBreakdown key={c.id} race={slim} candidate={c} stand={stand} nameHref={withStand(`/guide/race/${race.id}/${c.id}`, param)} />)}
             </div>
@@ -143,12 +144,13 @@ export function Matcher({ races, placeLabel, initialStand }: { races: GuideRace[
       <div className="mt-5 space-y-10">
         {candidateRaces.map((race) => <section key={race.id} aria-labelledby={`race-${race.id}`}>
           <RaceHeading race={race} param={param} />
+          <EvidenceGapNote candidates={race.candidates} />
           <div className="mt-4 grid items-start gap-4 lg:grid-cols-2">
             {alphabetical(race.candidates).map((candidate) => {
               const documented = issues.filter((key) => candidate.positions.some((p) => p.issue === key)).length;
               return <article key={candidate.id} className="min-w-0 border border-card bg-paper-raised p-5">
                 <div className="flex flex-wrap items-center gap-2"><h3 className="font-serif text-xl font-semibold text-ink"><Link href={`/guide/race/${race.id}/${candidate.id}`} className="hover:underline">{candidate.name}</Link></h3><PartyChips parties={candidate.parties} /></div>
-                <p className="mt-2 text-xs text-ink-60">{documented} of {issues.length} displayed topics with documented evidence</p>
+                <p className="mt-2 text-xs text-ink-60">Documented positions: {new Set(candidate.positions.map((x) => x.issue)).size} of {ISSUE_KEYS.length} topics · {documented} of {issues.length} displayed topics with evidence</p>
                 <ul className="mt-4 divide-y divide-hairline">
                   {issues.map((key) => {
                     const position = candidate.positions.find((p) => p.issue === key);

@@ -88,7 +88,7 @@ function byIssue(keyOf: (s: ChamberSnapshot) => string | null): IssueRow[] | nul
         topics: rollCallTopics(rc),
         kind: rc.kind,
         bill: rc.bill,
-        example: { id: rc.id, href: rollCallHref(snap.file!, rc.id), title: rc.title, summary: rc.summary && rc.summary !== rc.title ? rc.summary : undefined, date: rc.date, dateLabel: rc.dateLabel, sourceUrl: rc.sourceUrl, outcome: rc.outcome, vote },
+        example: { id: rc.id, href: rollCallHref(snap.file!, rc.id), title: rc.title, summary: rc.summary && rc.summary !== rc.title ? rc.summary : undefined, summarySource: rc.summarySource, date: rc.date, dateLabel: rc.dateLabel, sourceUrl: rc.sourceUrl, outcome: rc.outcome, vote },
       });
     }
     const rows = summarizeByIssue(partyFor(snap, key), inputs);
